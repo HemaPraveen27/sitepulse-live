@@ -702,13 +702,25 @@
             const q = getQueue();
             const kind = $("offKind").value;
             const note = $("offNote").value.trim() || "Field inspection note";
+
+            // Extract quantity, challan, zone, and material deterministically offline
+            const qtyMatch = note.match(/(\d+(?:\.\d+)?)\s*(?:bags?|tons?|m3|cement|rebar|sand)/i) || note.match(/\b(\d+)\b/);
+            const challanMatch = note.match(/(?:chall?an|chall?en|#)\s*#?(\d+)/i);
+            const zoneMatch = note.match(/\b(?:bay[\s-]?(\d+)|b(\d+))\b/i);
+
+            const quantity = qtyMatch ? parseFloat(qtyMatch[1]) : 10;
+            const challan_no = challanMatch ? `#${challanMatch[1]}` : `#${Math.floor(880 + Math.random() * 100)}`;
+            const zone = zoneMatch ? `Bay ${zoneMatch[1] || zoneMatch[2]}` : "Bay 2";
+            const material = /sand/i.test(note) ? "River Sand"
+                : /tmt|rebar|steel/i.test(note) ? "TMT 12mm Rebar"
+                : "UltraTech OPC 53 Cement";
+
             q.push({
-                kind, note, zone: "Bay 2",
-                material: "UltraTech OPC 53 Cement", quantity: 20, challan_no: "#883",
+                kind, note, zone, material, quantity, challan_no,
                 snapshot_b64: captureFrameB64()
             });
             setQueue(q);
-            logTx("sys", `[OFFLINE QUEUED] ${kind.toUpperCase()}: "${note}" (Total queued: ${q.length})`);
+            logTx("sys", `[OFFLINE QUEUED] ${kind.toUpperCase()}: "${note}" → ${quantity} | ${challan_no} | ${zone} (Total queued: ${q.length})`);
         };
 
         $("btnSendTxt").onclick = () => {

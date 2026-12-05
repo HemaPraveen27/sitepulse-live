@@ -129,6 +129,8 @@ async def websocket_live(ws: WebSocket):
         "tools": [{"function_declarations": TOOL_DECLARATIONS}],
         "input_audio_transcription": {},
         "output_audio_transcription": {},
+        "context_window_compression": {"sliding_window": {}},
+        "session_resumption": {},
         "speech_config": {
             "voice_config": {
                 "prebuilt_voice_config": {"voice_name": "Despina"}
