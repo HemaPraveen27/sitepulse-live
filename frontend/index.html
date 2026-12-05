@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SitePulse Live | Autonomous Field & Compliance Console</title>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --panel: #111827;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --blue: #3b82f6;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --purple: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background: #0f172a;
+            border-bottom: 1px solid var(--border);
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--red);
+            display: inline-block;
+        }
+
+        .dot.live {
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+        }
+
+        .dot.offline {
+            background: var(--amber);
+            box-shadow: 0 0 8px var(--amber);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button.primary {
+            background: var(--blue);
+            border-color: var(--blue);
+        }
+
+        button.danger {
+            background: #7f1d1d;
+            border-color: var(--red);
+        }
+
+        button.amber {
+            background: #78350f;
+            border-color: var(--amber);
+            color: #fde68a;
+        }
+
+        button.active {
+            background: #065f46;
+            border-color: var(--green);
+        }
+
+        .grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1.05fr 1.05fr 1.1fr;
+            gap: 12px;
+            padding: 12px;
+            overflow: hidden;
+        }
+
+        .pane {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .pane-head {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .pane-body {
+            padding: 12px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .video-wrap {
+            position: relative;
+            background: #020617;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            aspect-ratio: 4/3;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        video.glare-fix {
+            filter: contrast(1.22) brightness(0.92) saturate(1.1);
+        }
+
+        .cam-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: rgba(15, 23, 42, 0.85);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            color: #38bdf8;
+            font-weight: 600;
+        }
+
+        .tx-box {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            flex: 1;
+            min-height: 120px;
+            overflow-y: auto;
+            font-size: 12.5px;
+            line-height: 1.45;
+        }
+
+        .tx-line {
+            margin-bottom: 6px;
+        }
+
+        .tx-user {
+            color: #93c5fd;
+        }
+
+        .tx-model {
+            color: #6ee7b7;
+        }
+
+        .tx-sys {
+            color: #fbbf24;
+            font-size: 11.5px;
+        }
+
+        .trace-card {
+            background: var(--card);
+            border-left: 4px solid var(--blue);
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .trace-card.verify_sop_compliance {
+            border-left-color: var(--amber);
+        }
+
+        .trace-card.dispatch_ncr_ticket {
+            border-left-color: var(--red);
+        }
+
+        .trace-card.offline {
+            border-left-color: var(--purple);
+        }
+
+        .kpi-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .kpi {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .kpi .val {
+            font-size: 20px;
+            font-weight: 800;
+            margin-top: 2px;
+        }
+
+        .kpi .lbl {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .roi-card {
+            background: linear-gradient(135deg, #064e3b, #0f172a);
+            border: 1px solid var(--green);
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .row-item {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .b-green {
+            background: #065f46;
+            color: #6ee7b7;
+        }
+
+        .b-red {
+            background: #7f1d1d;
+            color: #fca5a5;
+        }
+
+        .b-amber {
+            background: #78350f;
+            color: #fde68a;
+        }
+
+        .offline-panel {
+            background: #1c1917;
+            border: 1px dashed var(--amber);
+            border-radius: 10px;
+            padding: 10px;
+            display: none;
+        }
+
+        .offline-panel.show {
+            display: block;
+        }
+
+        .offline-panel input,
+        .offline-panel select {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .snap-thumb {
+            width: 100%;
+            max-height: 110px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-top: 6px;
+            border: 1px solid var(--red);
+        }
+
+        .quick-bar {
+            display: flex;
+            gap: 6px;
+        }
+
+        .quick-bar input {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand">
+            <span id="statusDot" class="dot"></span>
+            <span>SitePulse Live</span>
+            <span style="color: var(--muted); font-weight: 500; font-size: 12px;">| Team Helium • PS 02 • Gemini 3.8
+                Live (us-central1)</span>
+        </div>
+        <div class="controls">
+            <button id="btnStart" class="primary">Start Live Stream</button>
+            <button id="btnStop" class="danger" disabled>Stop</button>
+            <button id="btnGlare" class="active">Outdoor Glare Filter: ON</button>
+            <button id="btnOffline">Weak-Signal Mode: OFF (<span id="qCount">0</span>)</button>
+            <button id="btnReset">Reset Demo DB</button>
+        </div>
+    </header>
+
+    <main class="grid">
+        <!-- PANE 1: MULTIMODAL FIELD STREAM -->
+        <section class="pane">
+            <div class="pane-head">
+                <span>1. MULTIMODAL FIELD STREAM</span>
+                <span id="audioMeta" style="color: var(--green);">16kHz Noise-Suppressed • 1 FPS</span>
+            </div>
+            <div class="pane-body">
+                <div class="video-wrap">
+                    <video id="camVideo" class="glare-fix" autoplay playsinline muted></video>
+                    <div class="cam-badge" id="camBadge">CAMERA IDLE • 1 FPS VISION</div>
+                </div>
+
+                <div id="offlineBox" class="offline-panel">
+                    <div style="font-size:12px; font-weight:700; color:#fde68a;">WEAK-SIGNAL OFFLINE QUEUE (LOCAL
+                        STORAGE)</div>
+                    <select id="offKind">
+                        <option value="ncr">Queue Safety / Defect NCR (+ Camera Snapshot)</option>
+                        <option value="ledger">Queue Material Challan Receipt</option>
+                    </select>
+                    <input id="offNote" placeholder="e.g., Exposed wire near Bay 2 staircase / 20 bags cement"
+                        value="Exposed live conduit near Bay 2 panel" />
+                    <button id="btnQueueOffline" class="amber" style="width:100%; margin-top:8px;">Capture & Queue
+                        Offline</button>
+                </div>
+
+                <div class="tx-box" id="transcriptBox">
+                    <div class="tx-line tx-sys">Click "Start Live Stream", hold up your challan or hazard prop, and
+                        speak in English or Hinglish. Interrupt mid-sentence anytime.</div>
+                </div>
+
+                <div class="quick-bar">
+                    <input id="txtPrompt"
+                        placeholder="Optional text test (e.g., Bay 2 mein 40 cement bags log karo...)" />
+                    <button id="btnSendTxt">Send</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANE 2: ADK AGENT & TOOL EXECUTION TRACE -->
+        <section class="pane">
+            <div class="pane-head">
+                <span>2. ADK AGENT & DETERMINISTIC TOOL TRACE</span>
+                <span style="color: var(--blue);">SOP RAG + DB + NCR</span>
+            </div>
+            <div class="pane-body" id="traceList">
+                <div class="trace-card">
+                    <strong>Ready for Multi-Agent Execution</strong><br />
+                    <span style="color:var(--muted);">Waiting for live voice/vision trigger to run
+                        <code>verify_sop_compliance()</code>, <code>update_project_ledger()</code>, and
+                        <code>dispatch_ncr_ticket()</code>.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANE 3: LIVE MUTATING ERP / LEDGER & PILOT ROI -->
+        <section class="pane">
+            <div class="pane-head">
+                <span>3. LIVE MUTATING ERP & PILOT ROI</span>
+                <span style="color: var(--green);">SQLite Real-Time Sync</span>
+            </div>
+            <div class="pane-body">
+                <div class="kpi-row">
+                    <div class="kpi">
+                        <div class="lbl">BAY 2 CEMENT STOCK (CAP 400)</div>
+                        <div class="val" style="color: var(--green);" id="kpiCement">300 Bags</div>
+                    </div>
+                    <div class="kpi">
+                        <div class="lbl">OPEN COMPLIANCE NCRs</div>
+                        <div class="val" style="color: var(--red);" id="kpiNcr">0 Open</div>
+                    </div>
+                </div>
+
+                <div class="roi-card">
+                    <div style="font-weight:700; color:#6ee7b7; margin-bottom:4px;">LIVE PILOT ROI & GEMINI USAGE
+                        TELEMETRY</div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Tokens: <strong id="telTokens">0</strong></span>
+                        <span>Cloud Cost: <strong id="telCost">₹0.00</strong></span>
+                        <span>Time Saved: <strong id="telSaved">0m (₹0)</strong></span>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:6px;">ACTIVE
+                        COMPLIANCE NCR TICKETS</div>
+                    <div id="ncrList">
+                        <div class="row-item" style="color:var(--muted);">No open NCR tickets yet.</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:6px;">RECENT PROJECT
+                        LEDGER COMMITS</div>
+                    <div id="ledgerList"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <canvas id="frameCanvas" width="640" height="480" style="display:none;"></canvas>
+
+    <script>
+        let ws = null, mediaStream = null, audioCtx = null, playCtx = null;
+        let workletNode = null, frameTimer = null, nextPlayTime = 0;
+        let activeSources = [], glareOn = true, offlineMode = false;
+
+        const $ = id => document.getElementById(id);
+        const getQueue = () => JSON.parse(localStorage.getItem("sitepulse_offline_queue") || "[]");
+        const setQueue = q => { localStorage.setItem("sitepulse_offline_queue", JSON.stringify(q)); $("qCount").textContent = q.length; };
+
+        let lastTxRole = null, lastTxEl = null;
+
+        function logTx(role, text) {
+            const box = $("transcriptBox");
+            if ((role === "user" || role === "model") && lastTxRole === role && lastTxEl) {
+                lastTxEl.textContent += (lastTxEl.textContent.endsWith(" ") || text.startsWith(" ") ? "" : " ") + text;
+            } else {
+                const div = document.createElement("div");
+                div.className = "tx-line " + (role === "user" ? "tx-user" : role === "model" ? "tx-model" : "tx-sys");
+                div.textContent = (role === "user" ? "Supervisor: " : role === "model" ? "SitePulse: " : "") + text;
+                box.appendChild(div);
+                lastTxRole = (role === "user" || role === "model") ? role : null;
+                lastTxEl = (role === "user" || role === "model") ? div : null;
+            }
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function addTrace(tool, args, result, ms, extraClass = "") {
+            const list = $("traceList");
+            const card = document.createElement("div");
+            card.className = `trace-card ${tool} ${extraClass}`;
+            const timeLabel = ms === null || ms === undefined ? "OFFLINE SYNC" : `${Math.max(1, ms)} ms`;
+            card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <strong>${tool}()</strong>
+          <span style="color:#94a3b8;">${timeLabel}</span>
+        </div>
+        <div style="color:#cbd5e1; font-size:11.5px;"><strong>Args:</strong> ${JSON.stringify(args)}</div>
+        <div style="color:#6ee7b7; font-size:11.5px; margin-top:3px;"><strong>Result:</strong> ${JSON.stringify(result)}</div>
+      `;
+            list.prepend(card);
+        }
+
+        function renderState(st) {
+            $("kpiCement").textContent = `${st.cement_total_bags} Bags`;
+            $("kpiNcr").textContent = `${st.open_ncr_count} Open`;
+
+            $("ncrList").innerHTML = st.ncrs.length ? st.ncrs.map(n => `
+        <div class="row-item" style="border-color: var(--red);">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>${n.ticket_code} • ${n.zone}</strong>
+            <span class="badge b-red">${n.severity}</span>
+          </div>
+          <div style="margin-top:3px;">${n.issue}</div>
+          <div style="color:var(--muted); font-size:11px; margin-top:2px;">SOP: ${n.sop_clause} | Owner: ${n.assigned_to} | ${n.source}</div>
+          ${n.snapshot_url ? `<img class="snap-thumb" src="${n.snapshot_url}?t=${Date.now()}" alt="NCR Proof"/>` : ""}
+        </div>
+      `).join("") : `<div class="row-item" style="color:var(--muted);">No open NCR tickets yet.</div>`;
+
+            $("ledgerList").innerHTML = st.ledger.map(l => `
+        <div class="row-item">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>${l.challan_no} • ${l.material} (+${l.quantity} ${l.unit})</strong>
+            <span class="badge ${l.status === 'VERIFIED' ? 'b-green' : 'b-amber'}">${l.status}</span>
+          </div>
+          <div style="color:var(--muted); font-size:11px; margin-top:2px;">${l.zone} • ${l.vendor} • ${l.source} • ${l.created_at}</div>
+        </div>
+      `).join("");
+        }
+
+        function captureFrameB64() {
+            const v = $("camVideo"), c = $("frameCanvas"), ctx = c.getContext("2d");
+            if (!v.videoWidth) return null;
+            ctx.filter = glareOn ? "contrast(1.22) brightness(0.92) saturate(1.1)" : "none";
+            ctx.drawImage(v, 0, 0, c.width, c.height);
+            return c.toDataURL("image/jpeg", 0.72);
+        }
+
+        function stopPlaybackNow() {
+            activeSources.forEach(s => { try { s.stop(); } catch { } });
+            activeSources = [];
+            nextPlayTime = 0;
+        }
+
+        function playPcm24k(b64) {
+            if (!playCtx) playCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const int16 = new Int16Array(bytes.buffer);
+            const float32 = new Float32Array(int16.length);
+            for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+
+            const buf = playCtx.createBuffer(1, float32.length, 24000);
+            buf.getChannelData(0).set(float32);
+            const src = playCtx.createBufferSource();
+            src.buffer = buf;
+            src.connect(playCtx.destination);
+            const now = playCtx.currentTime;
+            nextPlayTime = Math.max(now, nextPlayTime);
+            src.start(nextPlayTime);
+            nextPlayTime += buf.duration;
+            activeSources.push(src);
+            src.onended = () => { activeSources = activeSources.filter(x => x !== src); };
+        }
+
+        async function startStream() {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true, autoGainControl: true },
+                video: { width: 640, height: 480 }
+            });
+            $("camVideo").srcObject = mediaStream;
+            $("camBadge").textContent = "LIVE CAMERA • 1 FPS VISION ACTIVE";
+
+            const proto = location.protocol === "https:" ? "wss" : "ws";
+            ws = new WebSocket(`${proto}://${location.host}/ws/live`);
+
+            ws.onopen = async () => {
+                $("statusDot").className = "dot live";
+                $("btnStart").disabled = true;
+                $("btnStop").disabled = false;
+                logTx("sys", "Connected to Gemini 3.8 Live (us-central1). Speak in English or Hinglish.");
+
+                // 16kHz PCM AudioWorklet inline
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const workletCode = `
+          class PCMProc extends AudioWorkletProcessor {
+            constructor() { super(); this.buf = []; }
+            process(inputs) {
+              const ch = inputs[0][0];
+              if (!ch) return true;
+              const ratio = sampleRate / 16000;
+              for (let i = 0; i < ch.length; i += ratio) {
+                const s = Math.max(-1, Math.min(1, ch[Math.floor(i)]));
+                this.buf.push(s < 0 ? s * 0x8000 : s * 0x7FFF);
+              }
+              if (this.buf.length >= 1600) {
+                const out = new Int16Array(this.buf.splice(0, 1600));
+                this.port.postMessage(out.buffer, [out.buffer]);
+              }
+              return true;
+            }
+          }
+          registerProcessor("pcm-proc", PCMProc);
+        `;
+                const blobUrl = URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" }));
+                await audioCtx.audioWorklet.addModule(blobUrl);
+                const src = audioCtx.createMediaStreamSource(mediaStream);
+                workletNode = new AudioWorkletNode(audioCtx, "pcm-proc");
+                workletNode.port.onmessage = e => {
+                    if (ws && ws.readyState === 1 && !offlineMode) {
+                        const bytes = new Uint8Array(e.data);
+                        let bin = "";
+                        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                        ws.send(JSON.stringify({ type: "audio", data: btoa(bin) }));
+                    }
+                };
+                src.connect(workletNode);
+
+                // 1 FPS Camera Frame Streamer
+                frameTimer = setInterval(() => {
+                    if (ws && ws.readyState === 1 && !offlineMode) {
+                        const b64 = captureFrameB64();
+                        if (b64) ws.send(JSON.stringify({ type: "video", data: b64 }));
+                    }
+                }, 1000);
+            };
+
+            ws.onmessage = e => {
+                const msg = JSON.parse(e.data);
+                if (msg.type === "status" && msg.state) renderState(msg.state);
+                else if (msg.type === "audio") playPcm24k(msg.data);
+                else if (msg.type === "interrupted") { lastTxRole = null; stopPlaybackNow(); logTx("sys", "[Barge-in detected — audio cleared]"); }
+                else if (msg.type === "turn_complete") { lastTxRole = null; }
+                else if (msg.type === "transcript") logTx(msg.role, msg.text);
+                else if (msg.type === "tool_trace") { addTrace(msg.tool, msg.args, msg.result, msg.elapsed_ms); renderState(msg.state); }
+                else if (msg.type === "telemetry") {
+                    $("telTokens").textContent = msg.total_tokens;
+                    $("telCost").textContent = `₹${msg.est_inr.toFixed(2)}`;
+                    $("telSaved").textContent = `${msg.mins_saved}m (₹${msg.labor_saved_inr})`;
+                } else if (msg.type === "error") logTx("sys", "Error: " + msg.message);
+            };
+
+            ws.onclose = () => stopStream();
+        }
+
+        function stopStream() {
+            if (frameTimer) clearInterval(frameTimer);
+            if (workletNode) workletNode.disconnect();
+            if (audioCtx) audioCtx.close();
+            if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+            if (ws && ws.readyState === 1) ws.close();
+            stopPlaybackNow();
+            ws = audioCtx = workletNode = mediaStream = frameTimer = null;
+            $("statusDot").className = "dot";
+            $("btnStart").disabled = false;
+            $("btnStop").disabled = true;
+            $("camBadge").textContent = "CAMERA IDLE • 1 FPS VISION";
+        }
+
+        $("btnStart").onclick = startStream;
+        $("btnStop").onclick = stopStream;
+
+        $("btnGlare").onclick = () => {
+            glareOn = !glareOn;
+            $("camVideo").classList.toggle("glare-fix", glareOn);
+            $("btnGlare").classList.toggle("active", glareOn);
+            $("btnGlare").textContent = `Outdoor Glare Filter: ${glareOn ? "ON" : "OFF"}`;
+        };
+
+        $("btnOffline").onclick = async () => {
+            offlineMode = !offlineMode;
+            $("offlineBox").classList.toggle("show", offlineMode);
+            $("btnOffline").classList.toggle("amber", offlineMode);
+            $("statusDot").className = offlineMode ? "dot offline" : (ws ? "dot live" : "dot");
+            $("btnOffline").innerHTML = `Weak-Signal Mode: ${offlineMode ? "ON" : "OFF"} (<span id="qCount">${getQueue().length}</span>)`;
+
+            if (!offlineMode) {
+                const q = getQueue();
+                if (q.length > 0) {
+                    logTx("sys", `Connectivity restored! Auto-syncing ${q.length} offline log(s)...`);
+                    const res = await fetch("/api/sync-offline", {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ items: q })
+                    }).then(r => r.json());
+                    res.traces.forEach(t => addTrace(t.tool, t.args, t.result, null, "offline"));
+                    renderState(res.state);
+                    setQueue([]);
+                    logTx("sys", `Synced ${res.synced} offline field log(s) into ERP ledger & NCR DB.`);
+                }
+            } else {
+                logTx("sys", "Weak-signal zone simulated. Captures will queue locally until signal returns.");
+            }
+        };
+
+        $("btnQueueOffline").onclick = () => {
+            const q = getQueue();
+            const kind = $("offKind").value;
+            const note = $("offNote").value.trim() || "Field inspection note";
+            q.push({
+                kind, note, zone: "Bay 2",
+                material: "UltraTech OPC 53 Cement", quantity: 20, challan_no: "#883",
+                snapshot_b64: captureFrameB64()
+            });
+            setQueue(q);
+            logTx("sys", `[OFFLINE QUEUED] ${kind.toUpperCase()}: "${note}" (Total queued: ${q.length})`);
+        };
+
+        $("btnSendTxt").onclick = () => {
+            const val = $("txtPrompt").value.trim();
+            if (val && ws && ws.readyState === 1) {
+                ws.send(JSON.stringify({ type: "text", text: val }));
+                logTx("user", val);
+                $("txtPrompt").value = "";
+            }
+        };
+
+        $("btnReset").onclick = async () => {
+            const st = await fetch("/api/reset", { method: "POST" }).then(r => r.json());
+            renderState(st);
+            logTx("sys", "Demo database reset to clean baseline.");
+        };
+
+        // Initial load
+        setQueue(getQueue());
+        fetch("/api/state").then(r => r.json()).then(renderState);
+    </script>
+</body>
+
+</html>
