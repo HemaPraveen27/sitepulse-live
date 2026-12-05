@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+.env
+sitepulse.db
+snapshots/
+test_live.py
